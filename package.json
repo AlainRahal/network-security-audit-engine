@@ -1,0 +1,24 @@
+{
+  "name": "network-security-audit-engine",
+  "version": "1.0.0",
+  "description": "Zero-dependency cybersecurity & network posture audit engine: strict CSP/SRI header scoring, firewall ACL shadow/risk analyzer, Shannon-entropy secret leak scanner, and SHA-256 manifest verifier.",
+  "type": "module",
+  "main": "./src/audit.js",
+  "bin": {
+    "netsec-audit": "./src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "cybersecurity",
+    "network-security",
+    "csp",
+    "subresource-integrity",
+    "firewall-audit",
+    "secret-scanner",
+    "sha256"
+  ],
+  "author": "Alain Rahal <https://github.com/AlainRahal>",
+  "license": "MIT"
+}

@@ -4,6 +4,9 @@ import crypto from 'node:crypto';
 import {
   auditFirewallAclRules,
   auditSecurityHeaders,
+  cidrContains,
+  parseCidr,
+  parseCspHeader,
   scanConfigForLeaks,
   shannonEntropy,
   verifyIntegrityManifest
@@ -71,4 +74,17 @@ test('verifyIntegrityManifest passes authentic files and rejects modified payloa
   const tampered = verifyIntegrityManifest(expected, { 'app.js': Buffer.from('console.log("tampered");') });
   assert.equal(tampered.verified, false);
   assert.deepEqual(tampered.mismatched, ['app.js']);
+});
+
+test('parseCidr and cidrContains evaluate 32-bit IPv4 subnet containment and reject invalid CIDRs', () => {
+  assert.equal(cidrContains('10.0.0.0/8', '10.24.8.0/24'), true);
+  assert.equal(cidrContains('10.24.8.0/24', '10.24.9.0/24'), false);
+  assert.equal(cidrContains('0.0.0.0/0', '192.168.1.0/24'), true);
+  assert.throws(() => parseCidr('999.1.1.1/24'), /Out-of-range/);
+});
+
+test('parseCspHeader parses semicolon-delimited CSP directives into structured lists', () => {
+  const map = parseCspHeader("default-src 'self'; script-src 'self'; connect-src 'none';");
+  assert.deepEqual(map['default-src'], ["'self'"]);
+  assert.deepEqual(map['connect-src'], ["'none'"]);
 });

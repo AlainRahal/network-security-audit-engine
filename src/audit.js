@@ -216,3 +216,53 @@ export function verifyIntegrityManifest(expectedSha256Map, actualFiles) {
     mismatched
   };
 }
+
+
+/**
+ * Parse an IPv4 CIDR string (e.g. "10.10.0.0/16") into unsigned 32-bit network range.
+ * @param {string} cidr
+ * @returns {{ network: number, broadcast: number, prefix: number }}
+ */
+export function parseCidr(cidr) {
+  const match = String(cidr).trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+  if (!match) {
+    throw new Error(`Invalid IPv4 CIDR: ${cidr}`);
+  }
+  const octets = match.slice(1, 5).map(Number);
+  const prefix = Number(match[5]);
+  if (octets.some((o) => o < 0 || o > 255) || prefix < 0 || prefix > 32) {
+    throw new RangeError(`Out-of-range IPv4 CIDR: ${cidr}`);
+  }
+  const ip = (((octets[0] << 24) >>> 0) + (octets[1] << 16) + (octets[2] << 8) + octets[3]) >>> 0;
+  const mask = prefix === 0 ? 0 : ((0xffffffff << (32 - prefix)) >>> 0);
+  const network = (ip & mask) >>> 0;
+  const broadcast = (network | (~mask >>> 0)) >>> 0;
+  return { network, broadcast, prefix };
+}
+
+/**
+ * Returns true if parentCidr fully contains childCidr (used for ACL shadowing checks).
+ * @param {string} parentCidr
+ * @param {string} childCidr
+ */
+export function cidrContains(parentCidr, childCidr) {
+  const parent = parseCidr(parentCidr);
+  const child = parseCidr(childCidr);
+  return parent.network <= child.network && parent.broadcast >= child.broadcast;
+}
+
+/**
+ * Parse a Content-Security-Policy header into a normalized directive -> sources map.
+ * @param {string} header
+ * @returns {Record<string, string[]>}
+ */
+export function parseCspHeader(header = '') {
+  const directives = {};
+  for (const part of String(header).split(';')) {
+    const tokens = part.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) continue;
+    const [name, ...values] = tokens;
+    directives[name.toLowerCase()] = values;
+  }
+  return directives;
+}
